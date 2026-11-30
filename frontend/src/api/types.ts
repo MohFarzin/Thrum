@@ -15,6 +15,27 @@ export type AdminUser = User & {
 }
 
 export type MonitorType = 'http' | 'tcp' | 'udp' | 'heartbeat'
+
+export type HeartbeatPlayer = {
+  name: string
+  ping?: number
+  uuid?: string
+  server?: string
+}
+
+export type HeartbeatPayload = {
+  online?: boolean
+  playerCount?: number | null
+  maxPlayers?: number | null
+  avgPingMs?: number
+  velocityServerName?: string
+  regionCode?: string
+  nodeType?: string
+  statusMessage?: string
+  message?: string
+  players?: HeartbeatPlayer[]
+  source?: string
+}
 export type MonitorStatus = 'up' | 'down' | 'unknown'
 
 export type HealthSlice = {
@@ -92,6 +113,8 @@ export type Monitor = {
   status: MonitorStatus
   last_checked_at: string | null
   last_heartbeat_at: string | null
+  /** Latest agent snapshot (Minecraft players / counts). */
+  last_payload?: HeartbeatPayload | null
   consecutive_failures: number
   is_enabled: boolean
   is_favorite: boolean

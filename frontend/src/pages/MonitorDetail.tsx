@@ -242,6 +242,54 @@ export function MonitorDetail() {
       </div>
       {error ? <p className="error">{error}</p> : null}
 
+      {isHeartbeat && monitor.last_payload ? (
+        <div className="detail-panel">
+          <div className="row-between avail-head">
+            <h2 style={{ margin: 0 }}>Live snapshot</h2>
+            <span className="meta">
+              {monitor.last_payload.velocityServerName ||
+                monitor.last_payload.regionCode ||
+                'agent'}
+              {monitor.last_heartbeat_at
+                ? ` · ${fmtTime(monitor.last_heartbeat_at)}`
+                : ''}
+            </span>
+          </div>
+          <p className="lede" style={{ marginTop: '0.35rem' }}>
+            {(monitor.last_payload.online ?? true) ? 'Online' : 'Offline'}
+            {' · '}
+            {monitor.last_payload.playerCount ?? 0}
+            {monitor.last_payload.maxPlayers != null
+              ? ` / ${monitor.last_payload.maxPlayers}`
+              : ''}{' '}
+            players
+            {monitor.last_payload.avgPingMs != null
+              ? ` · avg ${monitor.last_payload.avgPingMs} ms`
+              : ''}
+          </p>
+          {monitor.last_payload.message || monitor.last_payload.statusMessage ? (
+            <p className="meta">
+              {monitor.last_payload.message || monitor.last_payload.statusMessage}
+            </p>
+          ) : null}
+          {(monitor.last_payload.players?.length ?? 0) > 0 ? (
+            <ul className="incident-list" style={{ marginTop: '0.75rem' }}>
+              {monitor.last_payload.players!.map((p) => (
+                <li key={`${p.uuid || p.name}-${p.server || ''}`}>
+                  <span>{p.name}</span>
+                  <span className="incident-dur">
+                    {p.ping != null ? `${p.ping} ms` : '—'}
+                  </span>
+                  <span className="incident-err">{p.server || '—'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="meta empty-inline">No players in last beat.</p>
+          )}
+        </div>
+      ) : null}
+
       {isHeartbeat ? (
         <div className="detail-panel key-panel">
           <h2>Agent API key</h2>

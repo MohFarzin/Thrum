@@ -96,6 +96,8 @@ class Monitor(models.Model):
     )
     last_checked_at = models.DateTimeField(null=True, blank=True)
     last_heartbeat_at = models.DateTimeField(null=True, blank=True)
+    # Last agent JSON snapshot (Minecraft player list, counts, etc.). Not history.
+    last_payload = models.JSONField(null=True, blank=True, default=None)
     consecutive_failures = models.PositiveIntegerField(default=0)
     is_enabled = models.BooleanField(default=True)
     is_favorite = models.BooleanField(default=False)

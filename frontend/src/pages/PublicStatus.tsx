@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import type { BarSegment, HealthSlice, Incident, MonitorStatus, UptimeSummary } from '../api/types'
+import type {
+  BarSegment,
+  HeartbeatPayload,
+  HealthSlice,
+  Incident,
+  MonitorStatus,
+  UptimeSummary,
+} from '../api/types'
 import { BrandMark } from '../components/BrandMark'
 import { HeartbeatBar } from '../components/HeartbeatBar'
 import { StatusPill } from '../components/StatusPill'
@@ -11,6 +18,8 @@ type PublicPayload = {
   type: string
   status: MonitorStatus
   last_checked_at: string | null
+  last_heartbeat_at?: string | null
+  last_payload?: HeartbeatPayload | null
   interval_seconds: number
   range: string
   bar: BarSegment[]
@@ -88,6 +97,32 @@ export function PublicStatus() {
       </div>
 
       <div className="log-banner public">Public page · no login · target host hidden</div>
+
+      {data.last_payload ? (
+        <div className="detail-panel">
+          <h2>Live players</h2>
+          <p className="lede">
+            {(data.last_payload.online ?? true) ? 'Online' : 'Offline'}
+            {' · '}
+            {data.last_payload.playerCount ?? 0}
+            {data.last_payload.maxPlayers != null ? ` / ${data.last_payload.maxPlayers}` : ''}{' '}
+            players
+          </p>
+          {(data.last_payload.players?.length ?? 0) > 0 ? (
+            <ul className="incident-list">
+              {data.last_payload.players!.map((p) => (
+                <li key={`${p.uuid || p.name}-${p.server || ''}`}>
+                  <span>{p.name}</span>
+                  <span className="incident-dur">{p.ping != null ? `${p.ping} ms` : '—'}</span>
+                  <span className="incident-err">{p.server || '—'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="meta empty-inline">No players listed on last beat.</p>
+          )}
+        </div>
+      ) : null}
 
       <div className="range-tabs" role="tablist" aria-label="Status range">
         {RANGES.map((r) => (

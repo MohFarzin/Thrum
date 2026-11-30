@@ -47,6 +47,35 @@ class HeartbeatIngestTests(TestCase):
         self.assertEqual(self.monitor.status, Monitor.Status.UP)
         self.assertIsNotNone(self.monitor.last_heartbeat_at)
 
+    def test_rich_minecraft_payload(self):
+        url = f"/api/v1/heartbeat/{self.monitor.id}/"
+        res = self.client.post(
+            url,
+            {
+                "status": "ok",
+                "online": True,
+                "playerCount": 2,
+                "maxPlayers": 100,
+                "avgPingMs": 40,
+                "velocityServerName": "Omnix",
+                "regionCode": "india",
+                "players": [
+                    {"name": "Steve", "ping": 30, "uuid": "11111111-1111-1111-1111-111111111111", "server": "lobby"},
+                    {"name": "Alex", "ping": 50, "server": "survival"},
+                ],
+            },
+            format="json",
+            HTTP_AUTHORIZATION=f"Bearer {self.raw_key}",
+        )
+        self.assertEqual(res.status_code, 200)
+        self.monitor.refresh_from_db()
+        snap = self.monitor.last_payload
+        self.assertIsNotNone(snap)
+        self.assertEqual(snap["playerCount"], 2)
+        self.assertEqual(snap["maxPlayers"], 100)
+        self.assertEqual(len(snap["players"]), 2)
+        self.assertEqual(snap["players"][0]["name"], "Steve")
+
     def test_empty_body_ok(self):
         """PowerShell-safe agents POST with no body (JSON quoting is shell hell)."""
         url = f"/api/v1/heartbeat/{self.monitor.id}/"

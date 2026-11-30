@@ -14,6 +14,8 @@ from apps.monitors.keys import verify_api_key
 from apps.monitors.models import Monitor
 from apps.monitors.services import record_heartbeat
 
+from .payload import normalize_heartbeat_payload
+
 MAX_BODY = 64 * 1024
 RATE_LIMIT = 120  # successful beats per monitor per minute
 AUTH_FAIL_LIMIT = 60  # failed auth attempts per monitor per minute
@@ -62,6 +64,7 @@ class HeartbeatIngestView(View):
             return JsonResponse({"detail": "Rate limit exceeded"}, status=429)
 
         message = ""
+        snapshot = None
         if raw:
             try:
                 payload = json.loads(raw.decode("utf-8"))
@@ -69,10 +72,10 @@ class HeartbeatIngestView(View):
                 return JsonResponse({"detail": "Invalid JSON"}, status=400)
             if not isinstance(payload, dict):
                 return JsonResponse({"detail": "JSON object required"}, status=400)
-            status_val = payload.get("status", "ok")
-            if status_val not in (None, "ok", "up"):
-                return JsonResponse({"detail": "status must be ok"}, status=400)
-            message = str(payload.get("message") or "")[:200]
+            try:
+                message, snapshot = normalize_heartbeat_payload(payload)
+            except ValueError as exc:
+                return JsonResponse({"detail": str(exc)}, status=400)
 
-        record_heartbeat(monitor, message=message)
+        record_heartbeat(monitor, message=message, payload=snapshot)
         return JsonResponse({"ok": True})

@@ -92,14 +92,20 @@ def run_monitor_check(monitor_id) -> CheckResult | None:
     return result
 
 
-def record_heartbeat(monitor: Monitor, message: str = "") -> Monitor:
+def record_heartbeat(
+    monitor: Monitor,
+    message: str = "",
+    payload: dict | None = None,
+) -> Monitor:
     """Touch liveness on every POST; write history at most once per interval.
 
     Agents often POST faster than interval. Already-UP beats use a single
     UPDATE (no row lock) to keep API CPU flat on small hosts.
+    Optional ``payload`` is the latest game/status snapshot (players, counts).
     """
     now = timezone.now()
     old_status = monitor.status
+    payload_update = {"last_payload": payload} if payload is not None else {}
 
     # Fast path: already up — no row lock; history at most once per interval (Redis gate).
     if old_status == Monitor.Status.UP and not message:
@@ -109,6 +115,7 @@ def record_heartbeat(monitor: Monitor, message: str = "") -> Monitor:
             consecutive_failures=0,
             status=Monitor.Status.UP,
             updated_at=now,
+            **payload_update,
         )
         hist_key = f"thrum:hb-hist:{monitor.pk}"
         ttl = max(10, int(monitor.interval_seconds))
@@ -124,6 +131,8 @@ def record_heartbeat(monitor: Monitor, message: str = "") -> Monitor:
         monitor.last_checked_at = now
         monitor.consecutive_failures = 0
         monitor.status = Monitor.Status.UP
+        if payload is not None:
+            monitor.last_payload = payload
         return monitor
 
     with transaction.atomic():
@@ -133,15 +142,17 @@ def record_heartbeat(monitor: Monitor, message: str = "") -> Monitor:
         monitor.last_checked_at = now
         monitor.consecutive_failures = 0
         monitor.status = Monitor.Status.UP
-        monitor.save(
-            update_fields=[
-                "last_heartbeat_at",
-                "last_checked_at",
-                "consecutive_failures",
-                "status",
-                "updated_at",
-            ]
-        )
+        fields = [
+            "last_heartbeat_at",
+            "last_checked_at",
+            "consecutive_failures",
+            "status",
+            "updated_at",
+        ]
+        if payload is not None:
+            monitor.last_payload = payload
+            fields.append("last_payload")
+        monitor.save(update_fields=fields)
         CheckResult.objects.create(
             monitor=monitor,
             success=True,

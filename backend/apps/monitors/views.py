@@ -408,6 +408,9 @@ def public_status(request, slug: str):
             # Intentionally omit target — share links must not leak internal hosts/URLs.
             "status": monitor.status,
             "last_checked_at": monitor.last_checked_at,
+            "last_heartbeat_at": monitor.last_heartbeat_at,
+            # Game snapshot from agents (player list / counts) — safe for public status pages.
+            "last_payload": monitor.last_payload,
             "interval_seconds": monitor.interval_seconds,
             "range": range_key,
             "bar": time_buckets(monitor, range_key),
